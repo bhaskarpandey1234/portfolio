@@ -1,8 +1,19 @@
 "use client";
 
 import { CaretDown, CheckCircle } from "@phosphor-icons/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { useSectionReveal } from "@/components/portfolio/section-reveal";
+import type { PortfolioProfile } from "@/components/portfolio/portfolio-types";
+
+const experienceRevealOptions = {
+  itemSelector: ".experience-reveal",
+  y: 16,
+  groups: [
+    { selector: ".experience-reveal-intro", duration: 0.62 },
+    { selector: ".experience-reveal-entry", duration: 0.48, stagger: 0.06, overlap: 0.24 },
+  ],
+} as const;
 
 type Experience = {
   id: string;
@@ -15,7 +26,7 @@ type Experience = {
   technologies: string[];
 };
 
-const experiences: Experience[] = [
+const defaultExperiences: Experience[] = [
   {
     id: "telic",
     company: "Telic Info Services Pvt. Ltd.",
@@ -68,12 +79,16 @@ const experiences: Experience[] = [
   },
 ];
 
-export function PortfolioExperience() {
-  const [expandedId, setExpandedId] = useState("telic");
+export function PortfolioExperience({ profile }: { profile?: PortfolioProfile }) {
+  const experiences = profile?.experience ?? defaultExperiences;
+  const [expandedId, setExpandedId] = useState(experiences[0]?.id ?? "");
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useSectionReveal(sectionRef, experienceRevealOptions);
 
   return (
-    <section id="experience" aria-labelledby="experience-title" className="anchor-section animate-fade-in-up-1 min-w-0 lg:col-span-12">
-      <div className="flex flex-col gap-2">
+    <section ref={sectionRef} id="experience" aria-labelledby="experience-title" className="anchor-section section-viewport flex min-w-0 flex-col justify-center lg:col-span-12">
+      <div className="experience-reveal experience-reveal-intro flex flex-col gap-2">
         <p className="text-xs font-bold tracking-widest text-accent uppercase">Experience</p>
         <h2 id="experience-title" className="text-3xl font-extrabold tracking-tight text-balance sm:text-4xl">
           Work experience
@@ -86,7 +101,7 @@ export function PortfolioExperience() {
           const panelId = `${experience.id}-details`;
 
           return (
-            <li key={experience.id} className="relative min-w-0">
+            <li key={experience.id} className="experience-reveal experience-reveal-entry relative min-w-0">
               <span
                 aria-hidden="true"
                 className={cn(

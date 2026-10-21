@@ -10,8 +10,20 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useSectionReveal } from "@/components/portfolio/section-reveal";
+import type { PortfolioProfile } from "@/components/portfolio/portfolio-types";
 
-const emailAddress = "bhaskarpandey1234@gmail.com";
+const defaultEmailAddress = "bhaskarpandey1234@gmail.com";
+
+const contactRevealOptions = {
+  itemSelector: ".contact-reveal",
+  y: 16,
+  groups: [
+    { selector: ".contact-reveal-intro", duration: 0.58 },
+    { selector: ".contact-reveal-details", duration: 0.54, overlap: 0.22 },
+    { selector: ".contact-reveal-cta", duration: 0.5, overlap: 0.2 },
+  ],
+} as const;
 
 type ContactForm = {
   name: string;
@@ -19,7 +31,7 @@ type ContactForm = {
   message: string;
 };
 
-function ContactModal({ onClose }: { onClose: () => void }) {
+function ContactModal({ onClose, emailAddress }: { onClose: () => void; emailAddress: string }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
@@ -169,10 +181,16 @@ function ContactModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-export function PortfolioContact() {
+export function PortfolioContact({ profile }: { profile?: PortfolioProfile }) {
+  const emailAddress = profile?.contact.email ?? defaultEmailAddress;
+  const linkedinUrl = profile?.contact.linkedin ?? "https://linkedin.com/in/bhaskar-pandey";
+  const githubUrl = profile?.contact.github ?? "https://github.com/bhaskarpandey1234";
   const [copied, setCopied] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const sectionRef = useRef<HTMLElement>(null);
   const closeModal = useCallback(() => setIsModalOpen(false), []);
+
+  useSectionReveal(sectionRef, contactRevealOptions);
 
   async function copyEmail() {
     try {
@@ -196,18 +214,20 @@ export function PortfolioContact() {
   }
 
   return (
-    <section id="contact" aria-labelledby="contact-title" className="anchor-section animate-fade-in-up-2 min-w-0 lg:col-span-12">
+    <section ref={sectionRef} id="contact" aria-labelledby="contact-title" className="anchor-section section-viewport flex min-w-0 flex-col justify-center lg:col-span-12">
       <div className="relative isolate overflow-hidden rounded-2xl border border-accent/20 bg-accent-soft/55 p-6 shadow-[0_10px_30px_rgb(var(--shadow-color)/8%)] sm:rounded-3xl sm:p-8 lg:p-9">
         <div aria-hidden="true" className="pointer-events-none absolute -end-24 -top-24 -z-10 size-64 rounded-full bg-accent/15 blur-3xl" />
-        <p className="text-xs font-bold tracking-widest text-accent uppercase">Let&apos;s connect</p>
-        <h2 id="contact-title" className="mt-2 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
-          Get in touch
-        </h2>
-        <p className="mt-3 max-w-prose text-sm leading-6 text-muted-foreground sm:text-base">
-          I&apos;m always open to discussing new opportunities, collaborations, or a thoughtful tech chat. Feel free to reach out.
-        </p>
+        <div className="contact-reveal contact-reveal-intro">
+          <p className="text-xs font-bold tracking-widest text-accent uppercase">Let&apos;s connect</p>
+          <h2 id="contact-title" className="mt-2 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
+            Get in touch
+          </h2>
+          <p className="mt-3 max-w-prose text-sm leading-6 text-muted-foreground sm:text-base">
+            I&apos;m always open to discussing new opportunities, collaborations, or a thoughtful tech chat. Feel free to reach out.
+          </p>
+        </div>
 
-        <div className="mt-7 flex flex-col gap-3" aria-label="Contact details">
+        <div className="contact-reveal contact-reveal-details mt-7 flex flex-col gap-3" aria-label="Contact details">
           <div className="group flex flex-wrap items-center justify-between gap-3 rounded-xl border border-transparent p-2.5 transition-[background-color,border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-accent/20 hover:bg-surface/80 hover:shadow-sm">
             <div className="flex min-w-0 items-center gap-3">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/15 text-accent transition-transform duration-200 group-hover:rotate-6">
@@ -231,7 +251,7 @@ export function PortfolioContact() {
             </button>
           </div>
 
-          <a href="https://linkedin.com/in/bhaskar-pandey" target="_blank" rel="noopener noreferrer" className="group flex min-h-11 items-center justify-between gap-3 rounded-xl border border-transparent p-2.5 transition-[background-color,border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-accent/20 hover:bg-surface/80 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">
+          <a href={linkedinUrl} target="_blank" rel="noopener noreferrer" className="group flex min-h-11 items-center justify-between gap-3 rounded-xl border border-transparent p-2.5 transition-[background-color,border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-accent/20 hover:bg-surface/80 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">
             <span className="flex min-w-0 items-center gap-3">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/15 text-accent transition-transform duration-200 group-hover:scale-105">
                 <LinkedinLogo aria-hidden="true" size={18} weight="fill" />
@@ -241,7 +261,7 @@ export function PortfolioContact() {
             <span className="shrink-0 text-xs font-semibold text-muted-foreground transition-colors group-hover:text-accent">Visit ↗</span>
           </a>
 
-          <a href="https://github.com/bhaskarpandey1234" target="_blank" rel="noopener noreferrer" className="group flex min-h-11 items-center justify-between gap-3 rounded-xl border border-transparent p-2.5 transition-[background-color,border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-accent/20 hover:bg-surface/80 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">
+          <a href={githubUrl} target="_blank" rel="noopener noreferrer" className="group flex min-h-11 items-center justify-between gap-3 rounded-xl border border-transparent p-2.5 transition-[background-color,border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-accent/20 hover:bg-surface/80 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">
             <span className="flex min-w-0 items-center gap-3">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/15 text-accent transition-transform duration-200 group-hover:scale-105">
                 <GithubLogo aria-hidden="true" size={18} weight="fill" />
@@ -252,7 +272,7 @@ export function PortfolioContact() {
           </a>
         </div>
 
-        <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-accent/15 pt-5">
+        <div className="contact-reveal contact-reveal-cta mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-accent/15 pt-5">
           <button
             type="button"
             onClick={() => setIsModalOpen(true)}
@@ -269,7 +289,7 @@ export function PortfolioContact() {
         </div>
       </div>
 
-      {isModalOpen && <ContactModal onClose={closeModal} />}
+      {isModalOpen && <ContactModal onClose={closeModal} emailAddress={emailAddress} />}
     </section>
   );
 }

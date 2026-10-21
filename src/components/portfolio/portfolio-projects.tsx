@@ -11,27 +11,22 @@ import {
 } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { useSectionReveal } from "@/components/portfolio/section-reveal";
+import type { PortfolioProfile, Project } from "@/components/portfolio/portfolio-types";
 
-type ProjectCategory = "ai-fs" | "webapp" | "arch";
+const projectsRevealOptions = {
+  itemSelector: ".projects-reveal",
+  y: 18,
+  groups: [
+    { selector: ".projects-reveal-header", duration: 0.62 },
+    { selector: ".projects-reveal-filters", duration: 0.5, overlap: 0.22 },
+    { selector: ".projects-reveal-card", duration: 0.5, stagger: 0.05, overlap: 0.2 },
+  ],
+} as const;
+
 type ProjectTab = "overview" | "highlights" | "tech";
 
-type Project = {
-  id: string;
-  title: string;
-  eyebrow: string;
-  status: string;
-  description: string;
-  categories: ProjectCategory[];
-  technologies: string[];
-  overview: string;
-  architecture: string;
-  highlights: string[];
-  preview: "turisqua" | "lunanote" | "ticket";
-  liveUrl: string;
-  sourceUrl: string;
-};
-
-const projects: Project[] = [
+const defaultProjects: Project[] = [
   {
     id: "turisqua",
     title: "Turisqua",
@@ -414,10 +409,14 @@ function ProjectDialog({ project, onClose }: { project: Project; onClose: () => 
   );
 }
 
-export function PortfolioProjects() {
+export function PortfolioProjects({ profile }: { profile?: PortfolioProfile }) {
+  const projects = profile?.projects ?? defaultProjects;
   const [activeFilter, setActiveFilter] = useState<(typeof filters)[number]["id"]>("all");
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const sectionRef = useRef<HTMLElement>(null);
   const closeProject = useCallback(() => setSelectedProject(null), []);
+
+  useSectionReveal(sectionRef, projectsRevealOptions);
 
   const visibleProjects = projects.filter(
     (project) => activeFilter === "all" || project.categories.includes(activeFilter),
@@ -430,11 +429,12 @@ export function PortfolioProjects() {
 
   return (
     <section
+      ref={sectionRef}
       id="projects"
       aria-labelledby="projects-title"
-      className="anchor-section anchor-section-padded mx-auto flex w-full max-w-7xl flex-col gap-8 px-5 py-section sm:px-8 lg:px-12"
+      className="anchor-section anchor-section-padded section-viewport mx-auto flex w-full max-w-7xl flex-col justify-center gap-8 px-5 py-section sm:px-8 lg:px-12"
     >
-      <header className="flex flex-col gap-4 border-b border-border pb-7 sm:flex-row sm:items-end sm:justify-between">
+      <header className="projects-reveal projects-reveal-header flex flex-col gap-4 border-b border-border pb-7 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <h2 id="projects-title" className="max-w-2xl text-4xl leading-tight font-extrabold tracking-tight text-balance sm:text-5xl">
             My recent work
@@ -449,7 +449,7 @@ export function PortfolioProjects() {
         </span>
       </header>
 
-      <div className="flex flex-wrap items-center gap-2.5" aria-label="Project categories">
+      <div className="projects-reveal projects-reveal-filters flex flex-wrap items-center gap-2.5" aria-label="Project categories">
         {filters.map((filter) => {
           const isActive = activeFilter === filter.id;
           return (
@@ -483,7 +483,7 @@ export function PortfolioProjects() {
         {visibleProjects.map((project) => (
           <article
             key={project.id}
-            className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_8px_24px_rgb(var(--shadow-color)/7%)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-1 hover:border-accent/40 hover:shadow-elevated"
+            className="projects-reveal projects-reveal-card group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_8px_24px_rgb(var(--shadow-color)/7%)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-1 hover:border-accent/40 hover:shadow-elevated"
           >
             <button
               type="button"

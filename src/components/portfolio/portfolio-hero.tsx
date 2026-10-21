@@ -11,6 +11,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import type { PortfolioProfile } from "@/components/portfolio/portfolio-types";
 
 const portraitUrl =
   "https://lh3.googleusercontent.com/aida-public/AB6AXuAvHaE4CApdP2v-k_XH-7wBsKtxNoCZJjgenlHoTtfIgEqsIacSi6c6nqt_twvwqfzHuK6trBq8By-A_rhJvJvYrmKnKH55sOuRLVZ08VCQxhA6EocrPC4f4_kSiJvRFoJE9uaRPF72HP4TclxnFkXB3Zx7NLxedPmz4D-NxOTyaUYPHp-2-0CdPPay7p_cW_J2PfwLL2B6stCBSxMDlPLjmZxuZaJhcer5RbrlbD-5zT-Np1qpuy4ZDvzqzpfsFNkF";
@@ -33,7 +34,7 @@ const socialLinks = [
   },
 ] as const;
 
-export function PortfolioHero() {
+export function PortfolioHero({ profile }: { profile?: PortfolioProfile }) {
   const heroRef = useRef<HTMLElement>(null);
   const portraitRef = useRef<HTMLDivElement>(null);
 
@@ -89,14 +90,12 @@ export function PortfolioHero() {
             <span className="text-accent">Pandey</span>
           </h1>
           <p className="text-xl font-bold -tracking-wide text-foreground sm:text-2xl">
-            Full Stack Developer
+            {profile?.hero.role ?? "Full Stack Developer"}
           </p>
         </div>
 
         <p data-hero-item className="max-w-xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
-          I build modern web applications with a focus on great user experiences,
-          clean code and scalable architecture. I enjoy working across the stack,
-          from intuitive frontends to robust backends and efficient databases.
+          {profile?.hero.summary ?? "I build modern web applications with a focus on great user experiences, clean code and scalable architecture. I enjoy working across the stack, from intuitive frontends to robust backends and efficient databases."}
         </p>
 
         <div data-hero-item className="flex w-full flex-wrap items-center gap-3 pt-1 sm:w-auto sm:gap-4">

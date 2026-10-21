@@ -6,6 +6,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { AboutReveal } from "@/components/portfolio/about-reveal";
+import type { PortfolioProfile } from "@/components/portfolio/portfolio-types";
 
 const profileDetails = [
   {
@@ -25,12 +26,17 @@ const profileDetails = [
   },
 ] as const;
 
-export function PortfolioAbout() {
+export function PortfolioAbout({ profile }: { profile?: PortfolioProfile }) {
+  const paragraphs = profile?.about.paragraphs ?? [
+    "I'm a Full Stack Developer with around 1 year of professional experience, currently working at Telic Info Services Pvt. Ltd.",
+    "I build web applications with SvelteKit, React, TypeScript, FastAPI, and PostgreSQL. I enjoy solving real-world problems, learning new technologies, and creating products that make a difference.",
+  ];
+  const details = profile?.about.details ?? profileDetails;
   return (
     <AboutReveal
       id="about"
       aria-labelledby="about-title"
-      className="anchor-section anchor-section-padded relative isolate mx-auto grid w-full max-w-7xl gap-12 px-5 py-section sm:px-8 lg:grid-cols-12 lg:gap-16 lg:px-12"
+      className="anchor-section anchor-section-padded section-viewport relative isolate mx-auto grid w-full max-w-7xl content-center gap-12 px-5 py-section sm:px-8 lg:grid-cols-12 lg:gap-16 lg:px-12"
     >
       <div
         aria-hidden="true"
@@ -59,19 +65,17 @@ export function PortfolioAbout() {
         <div className="flex max-w-2xl flex-col items-start gap-8">
           <div className="flex flex-col gap-4 text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
             <p className="about-reveal about-reveal-copy">
-              I&apos;m a Full Stack Developer with around 1 year of professional
-              experience, currently working at Telic Info Services Pvt. Ltd.
+              {paragraphs[0]}
             </p>
             <p className="about-reveal about-reveal-copy">
-              I build web applications with SvelteKit, React, TypeScript,
-              FastAPI, and PostgreSQL. I enjoy solving real-world problems,
-              learning new technologies, and creating products that make a
-              difference.
+              {paragraphs[1]}
             </p>
           </div>
 
           <dl className="w-full border-y border-border">
-            {profileDetails.map(({ label, value, icon: Icon }) => (
+            {details.map(({ label, value }, index) => {
+              const Icon = profileDetails[index % profileDetails.length].icon;
+              return (
               <div
                 key={label}
                 className="about-reveal about-detail-row group grid grid-cols-[auto_minmax(0,1fr)] items-start gap-4 border-b border-border px-3 py-4 transition-[background-color,border-color,box-shadow,transform] duration-200 ease-out last:border-b-0 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-center"
@@ -89,7 +93,8 @@ export function PortfolioAbout() {
                   {value}
                 </dd>
               </div>
-            ))}
+              );
+            })}
           </dl>
 
           <Link

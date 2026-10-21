@@ -1,27 +1,23 @@
 "use client";
 
-import { useGSAP } from "@gsap/react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { useSectionReveal } from "@/components/portfolio/section-reveal";
+import type { PortfolioProfile, Technology } from "@/components/portfolio/portfolio-types";
 
-gsap.registerPlugin(ScrollTrigger, useGSAP);
+const techStackRevealOptions = {
+  itemSelector: ".tech-stack-reveal",
+  y: 24,
+  groups: [
+    { selector: ".tech-stack-reveal-kicker", duration: 0.52 },
+    { selector: ".tech-stack-reveal-heading", duration: 0.72, ease: "expo.out", overlap: 0.3 },
+    { selector: ".tech-stack-reveal-filters", duration: 0.62, overlap: 0.36 },
+    { selector: ".tech-stack-reveal-badge", duration: 0.5, stagger: 0.06, overlap: 0.34 },
+  ],
+} as const;
 
-type TechCategory = "frontend" | "backend" | "database" | "devops";
 type FilterKey = "all" | TechCategory;
-
-type Technology = {
-  id: string;
-  name: string;
-  categories: TechCategory[];
-  mark: string;
-  markColor: string;
-  eyebrow: string;
-  status: string;
-  description: string;
-  tags: string[];
-};
+type TechCategory = Technology["categories"][number];
 
 const filters: { id: FilterKey; label: string }[] = [
   { id: "all", label: "All" },
@@ -31,7 +27,7 @@ const filters: { id: FilterKey; label: string }[] = [
   { id: "devops", label: "DevOps & Cloud" },
 ];
 
-const technologies: Technology[] = [
+const defaultTechnologies: Technology[] = [
   {
     id: "sveltekit",
     name: "SvelteKit",
@@ -226,103 +222,14 @@ function BrandMark({ tech }: { tech: Technology }) {
   );
 }
 
-export function PortfolioTechStack() {
+export function PortfolioTechStack({ profile }: { profile?: PortfolioProfile }) {
+  const technologies = profile?.technologies ?? defaultTechnologies;
   const [activeFilter, setActiveFilter] = useState<FilterKey>("all");
   const [activeTech, setActiveTech] = useState<string | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const sectionId = useId();
 
-  useGSAP(
-    () => {
-      const section = sectionRef.current;
-
-      if (!section) {
-        return;
-      }
-
-      const motionItems = gsap.utils.toArray<HTMLElement>(
-        ".tech-stack-reveal",
-        section,
-      );
-      const media = gsap.matchMedia();
-
-      media.add("(prefers-reduced-motion: reduce)", () => {
-        gsap.set(motionItems, { autoAlpha: 1, clearProps: "transform" });
-      });
-
-      media.add("(prefers-reduced-motion: no-preference)", () => {
-        const kicker = gsap.utils.toArray<HTMLElement>(
-          ".tech-stack-reveal-kicker",
-          section,
-        );
-        const heading = gsap.utils.toArray<HTMLElement>(
-          ".tech-stack-reveal-heading",
-          section,
-        );
-        const filters = gsap.utils.toArray<HTMLElement>(
-          ".tech-stack-reveal-filters",
-          section,
-        );
-        const badges = gsap.utils.toArray<HTMLElement>(
-          ".tech-stack-reveal-badge",
-          section,
-        );
-
-        gsap.set(motionItems, { autoAlpha: 0, y: 24 });
-
-        const timeline = gsap
-          .timeline({ paused: true })
-          .to(kicker, {
-            autoAlpha: 1,
-            y: 0,
-            duration: 0.52,
-            ease: "power3.out",
-          })
-          .to(
-            heading,
-            {
-              autoAlpha: 1,
-              y: 0,
-              duration: 0.72,
-              ease: "expo.out",
-            },
-            "-=0.3",
-          )
-          .to(
-            filters,
-            {
-              autoAlpha: 1,
-              y: 0,
-              duration: 0.62,
-              ease: "power3.out",
-            },
-            "-=0.36",
-          )
-          .to(
-            badges,
-            {
-              autoAlpha: 1,
-              y: 0,
-              duration: 0.5,
-              ease: "power3.out",
-              stagger: 0.06,
-            },
-            "-=0.34",
-          );
-
-        ScrollTrigger.create({
-          animation: timeline,
-          trigger: section,
-          start: "top 78%",
-          end: "bottom 20%",
-          toggleActions: "restart reset restart reset",
-        });
-      });
-
-      return () => media.revert();
-    },
-    { scope: sectionRef },
-  );
+  useSectionReveal(sectionRef, techStackRevealOptions);
 
   const visibleTechnologies = useMemo(
     () =>
@@ -330,7 +237,7 @@ export function PortfolioTechStack() {
         (technology) =>
           activeFilter === "all" || technology.categories.includes(activeFilter),
       ),
-    [activeFilter],
+    [activeFilter, technologies],
   );
 
   useEffect(() => {
@@ -363,7 +270,7 @@ export function PortfolioTechStack() {
       ref={sectionRef}
       id="skills"
       aria-labelledby={`${sectionId}-title`}
-      className="anchor-section anchor-section-padded relative isolate mx-auto w-full max-w-7xl px-5 py-section sm:px-8 lg:px-12"
+      className="anchor-section anchor-section-padded section-viewport relative isolate mx-auto flex w-full max-w-7xl flex-col justify-center px-5 py-section sm:px-8 lg:px-12"
     >
       <div aria-hidden="true" className="pointer-events-none absolute end-0 top-1/4 z-content size-64 rounded-full bg-[radial-gradient(circle,var(--hero-aura)_0%,transparent_70%)] blur-3xl" />
 

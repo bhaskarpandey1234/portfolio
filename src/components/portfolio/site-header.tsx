@@ -2,7 +2,7 @@
 
 import { Check, DownloadSimple, List, Timer, X } from "@phosphor-icons/react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { ThemeToggle } from "@/components/portfolio/theme-toggle";
 
 const navigation = [
@@ -16,7 +16,18 @@ const navigation = [
 
 const sectionIds = navigation.map((item) => item.href.slice(1));
 
-export function SiteHeader() {
+function getScrollDestination(section: HTMLElement) {
+  const styles = window.getComputedStyle(section);
+  const scrollPaddingTop = Number.parseFloat(
+    window.getComputedStyle(document.documentElement).scrollPaddingTop,
+  ) || 0;
+  const scrollMarginTop = Number.parseFloat(styles.scrollMarginTop) || 0;
+  const sectionTop = section.getBoundingClientRect().top + window.scrollY;
+
+  return Math.max(0, sectionTop - scrollPaddingTop - scrollMarginTop);
+}
+
+export function SiteHeader({ resumeHref = "/resume.pdf" }: { resumeHref?: string }) {
   const [activeSection, setActiveSection] = useState("home");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [navigationProgress, setNavigationProgress] = useState(0);
@@ -34,17 +45,6 @@ export function SiteHeader() {
     const sections = sectionIds
       .map((id) => document.getElementById(id))
       .filter((section): section is HTMLElement => section !== null);
-
-    function getScrollDestination(section: HTMLElement) {
-      const styles = window.getComputedStyle(section);
-      const scrollPaddingTop = Number.parseFloat(
-        window.getComputedStyle(document.documentElement).scrollPaddingTop,
-      ) || 0;
-      const scrollMarginTop = Number.parseFloat(styles.scrollMarginTop) || 0;
-      const sectionTop = section.getBoundingClientRect().top + window.scrollY;
-
-      return Math.max(0, sectionTop - scrollPaddingTop - scrollMarginTop);
-    }
 
     function hideNavigationProgress() {
       navigationTargetRef.current = null;
@@ -188,6 +188,30 @@ export function SiteHeader() {
     }
   }
 
+  function handleSectionNavigation(event: MouseEvent<HTMLAnchorElement>, id: string) {
+    event.preventDefault();
+
+    const target = document.getElementById(id);
+    if (!target) {
+      return;
+    }
+
+    activateSection(id, true);
+
+    if (window.location.hash === `#${id}`) {
+      window.history.replaceState(null, "", `#${id}`);
+    } else {
+      window.history.pushState(null, "", `#${id}`);
+    }
+
+    window.scrollTo({
+      top: getScrollDestination(target),
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+    });
+  }
+
   useEffect(() => {
     if (!mobileMenuOpen) return;
 
@@ -230,7 +254,7 @@ export function SiteHeader() {
               key={item.href}
               href={item.href}
               aria-current={activeSection === item.href.slice(1) ? "page" : undefined}
-              onClick={() => activateSection(item.href.slice(1), true)}
+              onClick={(event) => handleSectionNavigation(event, item.href.slice(1))}
               className={
                 activeSection === item.href.slice(1)
                   ? "relative py-2 font-semibold text-accent after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-accent focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus-ring"
@@ -254,20 +278,22 @@ export function SiteHeader() {
           >
             {mobileMenuOpen ? <X aria-hidden="true" size={21} /> : <List aria-hidden="true" size={21} />}
           </button>
-          <a
-            href="/resume.pdf"
-            download
-            className="active:scale-0.97 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-accent bg-surface px-3 text-xs font-semibold whitespace-nowrap text-accent shadow-[0_8px_24px_rgb(var(--shadow-color)/10%)] transition-[color,background-color,border-color,transform] duration-150 ease-out hover:border-accent-hover hover:bg-accent-soft hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring sm:px-4"
-          >
-            <Timer aria-hidden="true" className="shrink-0" size={15} weight="bold" />
-            <span>Resume</span>
-            <DownloadSimple
-              aria-hidden="true"
-              className="hidden shrink-0 sm:block"
-              size={15}
-              weight="bold"
-            />
-          </a>
+          {resumeHref ? (
+            <a
+              href={resumeHref}
+              download
+              className="active:scale-0.97 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-accent bg-surface px-3 text-xs font-semibold whitespace-nowrap text-accent shadow-[0_8px_24px_rgb(var(--shadow-color)/10%)] transition-[color,background-color,border-color,transform] duration-150 ease-out hover:border-accent-hover hover:bg-accent-soft hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring sm:px-4"
+            >
+              <Timer aria-hidden="true" className="shrink-0" size={15} weight="bold" />
+              <span>Resume</span>
+              <DownloadSimple
+                aria-hidden="true"
+                className="hidden shrink-0 sm:block"
+                size={15}
+                weight="bold"
+              />
+            </a>
+          ) : null}
         </div>
       </nav>
       <div
@@ -289,7 +315,7 @@ export function SiteHeader() {
                 href={item.href}
                 tabIndex={mobileMenuOpen ? 0 : -1}
                 aria-current={activeSection === id ? "page" : undefined}
-                onClick={() => activateSection(id, true)}
+                onClick={(event) => handleSectionNavigation(event, id)}
                 className={`flex min-h-11 items-center justify-between rounded-lg px-3 text-sm font-semibold transition-[background-color,color,transform] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring ${activeSection === id ? "bg-accent-soft text-accent" : "text-muted-foreground hover:bg-surface-subtle hover:text-foreground"}`}
               >
                 {item.label}
