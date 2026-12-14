@@ -1,16 +1,20 @@
 "use client";
 
 import {
+  FirstAidKit,
+  Compass,
   ArrowRight,
   ArrowUpRight,
   Check,
   GithubLogo,
   Globe,
   Sparkle,
-  X,
 } from "@phosphor-icons/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import { LoadingSpinner, usePendingAction } from "./action-feedback";
+import { PortfolioDialog } from "./portfolio-dialog";
 import { cn } from "@/lib/utils";
+import { ProjectCaseStudy } from "./project-case-study";
 import { useSectionReveal } from "@/components/portfolio/section-reveal";
 import type { PortfolioProfile, Project } from "@/components/portfolio/portfolio-types";
 
@@ -46,8 +50,8 @@ const defaultProjects: Project[] = [
       "Verified meetups and signed digital passes for smooth on-site access.",
     ],
     preview: "turisqua",
-    liveUrl: "#turisqua-live",
-    sourceUrl: "#turisqua-source",
+
+
   },
   {
     id: "lunanote",
@@ -68,8 +72,8 @@ const defaultProjects: Project[] = [
       "Supabase sync keeps notes available across sessions and devices.",
     ],
     preview: "lunanote",
-    liveUrl: "#lunanote-live",
-    sourceUrl: "#lunanote-source",
+
+
   },
   {
     id: "ticket-booking",
@@ -90,8 +94,8 @@ const defaultProjects: Project[] = [
       "Automated notifications keep travelers informed without manual follow-up.",
     ],
     preview: "ticket",
-    liveUrl: "#ticket-booking-live",
-    sourceUrl: "#ticket-booking-source",
+
+
   },
 ];
 
@@ -202,53 +206,8 @@ function ProjectPreview({ project }: { project: Project }) {
 }
 
 function ProjectDialog({ project, onClose }: { project: Project; onClose: () => void }) {
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const restoreFocusRef = useRef<HTMLElement | null>(null);
   const [tab, setTab] = useState<ProjectTab>("overview");
-
-  useEffect(() => {
-    restoreFocusRef.current = document.activeElement as HTMLElement | null;
-    closeButtonRef.current?.focus();
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        onClose();
-        return;
-      }
-
-      if (event.key !== "Tab" || !dialogRef.current) {
-        return;
-      }
-
-      const focusable = Array.from(
-        dialogRef.current.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
-        ),
-      );
-      if (focusable.length === 0) return;
-
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = previousOverflow;
-      restoreFocusRef.current?.focus();
-    };
-  }, [onClose]);
-
+  const { pending, handoff } = usePendingAction();
   const tabLabels: { id: ProjectTab; label: string }[] = [
     { id: "overview", label: "Overview" },
     { id: "highlights", label: "Highlights" },
@@ -256,25 +215,13 @@ function ProjectDialog({ project, onClose }: { project: Project; onClose: () => 
   ];
 
   return (
-    <div
-      className="fixed inset-0 z-modal flex items-center justify-center bg-slate-950/70 p-3 backdrop-blur-sm sm:p-6"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div
-        ref={dialogRef}
-        aria-labelledby="project-dialog-title"
-        aria-modal="true"
-        className="relative flex max-h-[min(90dvh,48rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-elevated"
-        role="dialog"
-      >
-        <header className="flex items-start justify-between gap-4 border-b border-border bg-surface-subtle/70 p-5 sm:p-6">
+    <PortfolioDialog titleId="project-dialog-title" closeLabel="Close project details" onClose={onClose}>
+      <div className="flex max-h-[88dvh] flex-col">
+        <header className="flex items-start justify-between gap-4 border-b border-border bg-surface-subtle/70 p-5 pe-16 sm:p-6 sm:pe-20">
           <div className="min-w-0">
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-accent-soft px-2.5 py-1 text-[10px] font-bold tracking-wide text-accent">
-                {project.eyebrow}
+                {project.eyebrow}{project.dates && <span className="block font-normal text-muted-foreground">{project.dates}</span>}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/20 bg-surface px-2.5 py-1 text-[10px] font-semibold text-accent">
                 <span className="size-1.5 rounded-full bg-accent" />
@@ -286,15 +233,7 @@ function ProjectDialog({ project, onClose }: { project: Project; onClose: () => 
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">A project by Bhaskar Pandey</p>
           </div>
-          <button
-            ref={closeButtonRef}
-            type="button"
-            aria-label="Close project details"
-            onClick={onClose}
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
-          >
-            <X aria-hidden="true" size={21} />
-          </button>
+
         </header>
 
         <div className="min-h-0 overflow-y-auto p-5 sm:p-6">
@@ -383,37 +322,41 @@ function ProjectDialog({ project, onClose }: { project: Project; onClose: () => 
           </div>
         </div>
 
-        <footer className="flex flex-col gap-3 border-t border-border bg-surface-subtle p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-          <span className="text-xs text-muted-foreground">Press Escape or close this window to return.</span>
-          <div className="flex w-full gap-2 sm:w-auto">
-            <a
+        {(project.sourceUrl || project.liveUrl) && <footer className="flex flex-col gap-3 border-t border-border bg-surface-subtle p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          {(project.liveUrl || project.sourceUrl) && <div className="flex w-full gap-2 sm:w-auto">
+            {project.sourceUrl && (<a
               href={project.sourceUrl}
-              onClick={(event) => event.stopPropagation()}
+              onClick={event => handoff(event, "source")}
               className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-border bg-surface px-4 text-xs font-semibold text-foreground transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring sm:flex-none"
             >
-              <GithubLogo aria-hidden="true" size={16} weight="fill" />
+              {pending === "source" ? <LoadingSpinner size={16} /> : <GithubLogo aria-hidden="true" size={16} weight="fill" />}
               Source code
-            </a>
-            <a
+            </a>)}
+            {project.liveUrl && (<a
               href={project.liveUrl}
-              onClick={(event) => event.stopPropagation()}
+              onClick={event => handoff(event, "live")}
               className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-xs font-semibold text-accent-foreground transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring sm:flex-none"
             >
               Visit live site
-              <ArrowUpRight aria-hidden="true" size={16} weight="bold" />
-            </a>
-          </div>
-        </footer>
+              {pending === "live" ? <LoadingSpinner size={16} /> : <ArrowUpRight aria-hidden="true" size={16} weight="bold" />}
+            </a>)}
+          </div>}
+        </footer>}
       </div>
-    </div>
+    </PortfolioDialog>
   );
 }
 
 export function PortfolioProjects({ profile }: { profile?: PortfolioProfile }) {
+  const compact = profile?.compact;
   const projects = profile?.projects ?? defaultProjects;
   const [activeFilter, setActiveFilter] = useState<(typeof filters)[number]["id"]>("all");
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
+  const { pending, delayed } = usePendingAction();
+  function openProject(project: Project, trigger: HTMLButtonElement) {
+    delayed(project.id, trigger, () => setSelectedProject(project));
+  }
   const closeProject = useCallback(() => setSelectedProject(null), []);
 
   useSectionReveal(sectionRef, projectsRevealOptions);
@@ -432,7 +375,7 @@ export function PortfolioProjects({ profile }: { profile?: PortfolioProfile }) {
       ref={sectionRef}
       id="projects"
       aria-labelledby="projects-title"
-      className="anchor-section anchor-section-padded section-viewport mx-auto flex w-full max-w-7xl flex-col justify-center gap-8 px-5 py-section sm:px-8 lg:px-12"
+      className={cn("anchor-section anchor-section-padded mx-auto flex w-full max-w-7xl flex-col justify-center gap-8 px-5 py-section sm:px-8 lg:px-12", !compact && "section-viewport")}
     >
       <header className="projects-reveal projects-reveal-header flex flex-col gap-4 border-b border-border pb-7 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
@@ -449,7 +392,7 @@ export function PortfolioProjects({ profile }: { profile?: PortfolioProfile }) {
         </span>
       </header>
 
-      <div className="projects-reveal projects-reveal-filters flex flex-wrap items-center gap-2.5" aria-label="Project categories">
+      {!compact && <div className="projects-reveal projects-reveal-filters flex flex-wrap items-center gap-2.5" aria-label="Project categories">
         {filters.map((filter) => {
           const isActive = activeFilter === filter.id;
           return (
@@ -477,9 +420,46 @@ export function PortfolioProjects({ profile }: { profile?: PortfolioProfile }) {
             </button>
           );
         })}
-      </div>
+      </div>}
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] gap-6 lg:gap-8">
+      {compact ? (
+        <div className="grid gap-5 md:grid-cols-2">
+          {projects.map(project => {
+            const healthcare = project.preview === "schedula";
+            const Icon = healthcare ? FirstAidKit : Compass;
+            const stack = healthcare
+              ? ["React", "Spring Boot", "PostgreSQL", "Redis"]
+              : ["React", "Node.js", "Express.js", "Supabase"];
+            return (
+              <button
+                key={project.id}
+                type="button"
+                aria-label={`View details for ${project.title}`}
+                aria-busy={pending === project.id}
+              onClick={event => openProject(project, event.currentTarget)}
+                className="projects-reveal projects-reveal-card group flex min-w-0 flex-col items-start gap-3 rounded-2xl border border-border bg-surface p-5 text-start transition-[border-color,box-shadow] duration-200 hover:border-accent/50 hover:shadow-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring sm:p-6"
+              >
+                <span className="flex w-full flex-wrap items-center justify-between gap-2 text-xs font-semibold text-accent">
+                  <span className="inline-flex items-center gap-2">
+                    <Icon aria-hidden="true" className="shrink-0" size={22} weight="duotone" />
+                    {healthcare ? "Healthcare" : "Travel"}
+                  </span>
+                  <span className="font-normal text-muted-foreground">{project.dates}</span>
+                </span>
+                <span className="text-2xl font-bold tracking-tight">{project.title}</span>
+                <span className="text-sm leading-6 text-muted-foreground">{project.description}</span>
+                <span className="text-sm font-semibold text-accent">{project.result}</span>
+                <span className="flex-1 text-sm leading-6 text-muted-foreground">
+                  {stack.join(" · ")} · +{project.technologies.length - stack.length}
+                </span>
+                <span className="inline-flex w-full items-center justify-between border-t border-border pt-3 text-sm font-semibold">
+                  View project details {pending === project.id ? <span className="inline-flex text-accent"><LoadingSpinner /></span> : <ArrowUpRight aria-hidden="true" className="shrink-0 text-accent" size={18} />}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ) : <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] gap-6 lg:gap-8">
         {visibleProjects.map((project) => (
           <article
             key={project.id}
@@ -488,10 +468,12 @@ export function PortfolioProjects({ profile }: { profile?: PortfolioProfile }) {
             <button
               type="button"
               aria-label={`View details for ${project.title}`}
-              onClick={() => setSelectedProject(project)}
+              aria-busy={pending === project.id}
+              onClick={event => openProject(project, event.currentTarget)}
               className="relative block w-full text-start focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-focus-ring"
             >
               <ProjectPreview project={project} />
+              {pending === project.id && <span className="absolute end-3 top-3 rounded-full bg-surface p-2"><LoadingSpinner /></span>}
               <span className="absolute start-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-slate-950/75 px-2.5 py-1 text-[10px] font-semibold text-white shadow-sm backdrop-blur-sm">
                 <span className="size-1.5 rounded-full bg-teal-300" />
                 {project.status}
@@ -500,7 +482,7 @@ export function PortfolioProjects({ profile }: { profile?: PortfolioProfile }) {
             <div className="flex flex-1 flex-col gap-5 p-5 sm:p-6">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="mb-1 text-xs font-semibold tracking-wide text-accent">{project.eyebrow}</p>
+                  <p className="mb-1 text-xs font-semibold tracking-wide text-accent">{project.eyebrow}{project.dates && <span className="block font-normal text-muted-foreground">{project.dates}</span>}</p>
                   <h3 className="text-xl font-bold tracking-tight break-words text-foreground transition-colors group-hover:text-accent">
                     {project.title}
                   </h3>
@@ -518,25 +500,28 @@ export function PortfolioProjects({ profile }: { profile?: PortfolioProfile }) {
               <div className="border-t border-border pt-4">
                 <button
                   type="button"
-                  onClick={() => setSelectedProject(project)}
+                  aria-busy={pending === project.id}
+              onClick={event => openProject(project, event.currentTarget)}
                   className="group/cta inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-foreground shadow-[0_8px_18px_rgb(var(--shadow-color)/16%)] transition-[background-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-[0_10px_22px_rgb(var(--shadow-color)/22%)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
                 >
                   View details
-                  <ArrowRight aria-hidden="true" className="transition-transform duration-150 group-hover/cta:translate-x-1" size={17} weight="bold" />
+                  {pending === project.id ? <LoadingSpinner /> : <ArrowRight aria-hidden="true" className="transition-transform duration-150 group-hover/cta:translate-x-1" size={18} weight="bold" />}
                 </button>
               </div>
             </div>
           </article>
         ))}
-      </div>
+      </div>}
 
-      {selectedProject && (
+      {selectedProject && (compact ? (
+        <ProjectCaseStudy project={selectedProject} onClose={closeProject} />
+      ) : (
         <ProjectDialog
           key={selectedProject.id}
           project={selectedProject}
           onClose={closeProject}
         />
-      )}
+      ))}
     </section>
   );
 }

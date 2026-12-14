@@ -4,67 +4,42 @@ import {
   ArrowBendDownLeft,
   ArrowRight,
   EnvelopeSimple,
-  GithubLogo,
-  LinkedinLogo,
   Sparkle,
 } from "@phosphor-icons/react/ssr";
 import Image from "next/image";
-import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { LoadingSpinner, useSectionNavigation, usePendingAction } from "./action-feedback";
+import { useEffect, useRef, useState } from "react";
 import type { PortfolioProfile } from "@/components/portfolio/portfolio-types";
 
-const portraitUrl =
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuAvHaE4CApdP2v-k_XH-7wBsKtxNoCZJjgenlHoTtfIgEqsIacSi6c6nqt_twvwqfzHuK6trBq8By-A_rhJvJvYrmKnKH55sOuRLVZ08VCQxhA6EocrPC4f4_kSiJvRFoJE9uaRPF72HP4TclxnFkXB3Zx7NLxedPmz4D-NxOTyaUYPHp-2-0CdPPay7p_cW_J2PfwLL2B6stCBSxMDlPLjmZxuZaJhcer5RbrlbD-5zT-Np1qpuy4ZDvzqzpfsFNkF";
+import { profileLinks } from "./profile-links";
+import dynamic from "next/dynamic";
 
-const socialLinks = [
-  {
-    label: "GitHub profile",
-    href: "https://github.com/bhaskarpandey1234",
-    icon: GithubLogo,
-  },
-  {
-    label: "LinkedIn profile",
-    href: "https://linkedin.com/in/bhaskar-pandey",
-    icon: LinkedinLogo,
-  },
-  {
-    label: "Send an email",
-    href: "mailto:bhaskarpandey1234@gmail.com",
-    icon: EnvelopeSimple,
-  },
-] as const;
+const Portrait = dynamic(() => import("./living-portrait"), { ssr: false });
 
 export function PortfolioHero({ profile }: { profile?: PortfolioProfile }) {
+  const { pending, navigate } = useSectionNavigation();
+  const social = usePendingAction();
+  const socialLinks = profileLinks(profile?.contact.showProfileLinks ? profile.contact : undefined);
   const heroRef = useRef<HTMLElement>(null);
-  const portraitRef = useRef<HTMLDivElement>(null);
-
+  const [active, setActive] = useState(false);
   useEffect(() => {
-    const hero = heroRef.current;
-    const portrait = portraitRef.current;
-    if (!hero || !portrait) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => portrait.toggleAttribute("data-hero-active", entry.isIntersecting),
-      { threshold: 0.2 },
-    );
+    const hero = heroRef.current!;
+    const motion = matchMedia("(prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine)");
+    let visible = false;
+    const update = () => setActive(visible && motion.matches && !document.hidden);
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      update();
+    });
     observer.observe(hero);
-
-    return () => observer.disconnect();
+    motion.addEventListener("change", update);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      observer.disconnect();
+      motion.removeEventListener("change", update);
+      document.removeEventListener("visibilitychange", update);
+    };
   }, []);
-
-  function handlePointerMove(event: React.PointerEvent<HTMLDivElement>) {
-    if (event.pointerType !== "mouse" || !portraitRef.current) return;
-    const bounds = portraitRef.current.getBoundingClientRect();
-    const x = ((event.clientX - bounds.left) / bounds.width - 0.5) * 7;
-    const y = ((event.clientY - bounds.top) / bounds.height - 0.5) * 7;
-    portraitRef.current.style.setProperty("--hero-shift-x", `${x.toFixed(2)}px`);
-    portraitRef.current.style.setProperty("--hero-shift-y", `${y.toFixed(2)}px`);
-  }
-
-  function resetPointer() {
-    portraitRef.current?.style.setProperty("--hero-shift-x", "0px");
-    portraitRef.current?.style.setProperty("--hero-shift-y", "0px");
-  }
 
   return (
     <section
@@ -99,20 +74,20 @@ export function PortfolioHero({ profile }: { profile?: PortfolioProfile }) {
         </p>
 
         <div data-hero-item className="flex w-full flex-wrap items-center gap-3 pt-1 sm:w-auto sm:gap-4">
-          <Link
+          <a onClick={navigate} aria-busy={pending === "#projects"}
             href="#projects"
             className="active:scale-0.97 inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3 text-sm font-semibold whitespace-nowrap text-accent-foreground shadow-[0_14px_30px_rgb(var(--shadow-color)/20%)] transition-[background-color,box-shadow,transform] duration-150 ease-out hover:bg-accent-hover hover:shadow-[0_16px_34px_rgb(var(--shadow-color)/24%)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring sm:flex-none"
           >
             View My Projects
-            <ArrowRight aria-hidden="true" className="shrink-0" size={17} weight="bold" />
-          </Link>
-          <Link
+            {pending === "#projects" ? <LoadingSpinner /> : <ArrowRight aria-hidden="true" className="shrink-0" size={18} weight="bold" />}
+          </a>
+          <a onClick={navigate} aria-busy={pending === "#contact"}
             href="#contact"
             className="active:scale-0.97 inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-surface px-6 py-3 text-sm font-semibold whitespace-nowrap text-foreground shadow-[0_8px_24px_rgb(var(--shadow-color)/8%)] transition-[color,background-color,border-color,transform] duration-150 ease-out hover:border-accent hover:bg-surface-subtle hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring sm:flex-none"
           >
-            <EnvelopeSimple aria-hidden="true" className="shrink-0" size={17} weight="bold" />
+            {pending === "#contact" ? <span className="inline-flex text-accent"><LoadingSpinner /></span> : <EnvelopeSimple aria-hidden="true" className="shrink-0" size={18} weight="bold" />}
             Get in Touch
-          </Link>
+          </a>
         </div>
 
         <div data-hero-item aria-label="Social links" className="flex items-center gap-1 pt-1">
@@ -122,13 +97,15 @@ export function PortfolioHero({ profile }: { profile?: PortfolioProfile }) {
             return (
               <a
                 key={label}
+                onClick={event => social.handoff(event, label)}
                 href={href}
                 aria-label={label}
+                title={label}
                 target={isExternal ? "_blank" : undefined}
                 rel={isExternal ? "noopener noreferrer" : undefined}
                 className="active:scale-0.97 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-foreground transition-[color,background-color,transform] duration-150 ease-out hover:bg-accent-soft hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
               >
-                <Icon aria-hidden="true" size={22} weight="fill" />
+                {social.pending === label ? <LoadingSpinner size={22} /> : <Icon aria-hidden="true" size={22} weight="fill" />}
               </a>
             );
           })}
@@ -136,10 +113,7 @@ export function PortfolioHero({ profile }: { profile?: PortfolioProfile }) {
       </div>
 
       <div
-        ref={portraitRef}
-        onPointerMove={handlePointerMove}
-        onPointerLeave={resetPointer}
-        aria-label="Portrait and highlights"
+        data-hero-active={active || undefined}
         className="hero-portrait relative isolate flex min-h-100 items-end justify-center pt-12 sm:min-h-124 lg:col-span-5 lg:min-h-136 lg:pt-4"
       >
         <div
@@ -177,19 +151,15 @@ export function PortfolioHero({ profile }: { profile?: PortfolioProfile }) {
           />
         </div>
 
-        <div className="relative z-content aspect-4/5 w-full max-w-95">
+        <div className="portrait-frame relative z-content aspect-square w-full max-w-110">
           <Image
-            src={portraitUrl}
-            alt="Bhaskar Pandey smiling in a black hoodie"
+            src="/bhaskar.webp"
+            alt="Bhaskar Pandey in a navy blazer"
             fill
-            priority
-            sizes="(max-width: 640px) 78vw, (max-width: 1024px) 360px, 380px"
-            className="object-contain object-bottom contrast-[1.02]"
-            style={{
-              clipPath:
-                "polygon(0 0, 100% 0, 100% 95%, 85% 100%, 15% 100%, 0 95%)",
-            }}
+            preload
+            sizes="(max-width: 480px) 92vw, 440px"
           />
+          {active && <Portrait hero={heroRef} />}
         </div>
       </div>
     </section>

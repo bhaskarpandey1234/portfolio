@@ -1,10 +1,9 @@
 import {
-  ArrowRight,
   Briefcase,
   GraduationCap,
   MapPin,
 } from "@phosphor-icons/react/ssr";
-import Link from "next/link";
+import { WorkLink } from "./action-feedback";
 import { AboutReveal } from "@/components/portfolio/about-reveal";
 import type { PortfolioProfile } from "@/components/portfolio/portfolio-types";
 
@@ -70,6 +69,16 @@ export function PortfolioAbout({ profile }: { profile?: PortfolioProfile }) {
             <p className="about-reveal about-reveal-copy">
               {paragraphs[1]}
             </p>
+            {profile?.about.achievements && (
+              <dl className="about-reveal about-reveal-copy grid grid-cols-2 gap-4 border-t border-border pt-5">
+                {profile.about.achievements.map(({ label, value }) => (
+                  <div key={label} className="flex flex-col-reverse gap-1">
+                    <dt className="text-sm">{label}</dt>
+                    <dd className="text-2xl font-bold text-accent">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
           </div>
 
           <dl className="w-full border-y border-border">
@@ -97,18 +106,7 @@ export function PortfolioAbout({ profile }: { profile?: PortfolioProfile }) {
             })}
           </dl>
 
-          <Link
-            href="#projects"
-            className="about-reveal about-reveal-cta group inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-semibold text-accent transition-[color,transform] duration-150 ease-out hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus-ring"
-          >
-            View my work
-            <ArrowRight
-              aria-hidden="true"
-              className="shrink-0 transition-transform duration-150 ease-out group-hover:translate-x-1"
-              size={17}
-              weight="bold"
-            />
-          </Link>
+          <WorkLink className="about-reveal about-reveal-cta group inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-semibold text-accent transition-[color,transform] duration-150 ease-out hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus-ring" />
 
         </div>
       </div>

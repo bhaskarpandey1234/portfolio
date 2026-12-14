@@ -175,8 +175,8 @@ export const nodeProfile: PortfolioProfile = {
         "Added location-aware search with PostGIS and cached travel content with Redis.",
       ],
       preview: "turisqua",
-      liveUrl: "#turisqua-live",
-      sourceUrl: "#turisqua-source",
+
+
     },
     {
       id: "lunanote",
@@ -194,8 +194,8 @@ export const nodeProfile: PortfolioProfile = {
         "Implemented multilingual interfaces and automated localization tests with Playwright.",
       ],
       preview: "lunanote",
-      liveUrl: "#lunanote-live",
-      sourceUrl: "#lunanote-source",
+
+
     },
   ],
   experience: [

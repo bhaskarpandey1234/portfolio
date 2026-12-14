@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useSectionReveal } from "@/components/portfolio/section-reveal";
@@ -199,6 +200,7 @@ const defaultTechnologies: Technology[] = [
 ];
 
 function BrandMark({ tech }: { tech: Technology }) {
+  if (tech.icon) return <Image alt="" className="size-5 shrink-0" src={`/intro/tech/${tech.icon}.svg`} width={20} height={20} />;
   return (
     <svg
       aria-hidden="true"
@@ -223,7 +225,18 @@ function BrandMark({ tech }: { tech: Technology }) {
 }
 
 export function PortfolioTechStack({ profile }: { profile?: PortfolioProfile }) {
+  const compact = profile?.compact;
   const technologies = profile?.technologies ?? defaultTechnologies;
+  const categories: typeof filters = technologies.some(t => t.categories.includes("languages"))
+    ? [
+        { id: "all", label: "All" },
+        { id: "languages", label: "Languages" },
+        { id: "frontend", label: "Frontend" },
+        { id: "backend", label: "Backend" },
+        { id: "database", label: "Databases" },
+        { id: "integrations", label: "Auth & Integrations" },
+        { id: "devops", label: "DevOps & Testing" },
+      ] : filters;
   const [activeFilter, setActiveFilter] = useState<FilterKey>("all");
   const [activeTech, setActiveTech] = useState<string | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
@@ -241,6 +254,7 @@ export function PortfolioTechStack({ profile }: { profile?: PortfolioProfile }) 
   );
 
   useEffect(() => {
+    if (compact) return;
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") setActiveTech(null);
     }
@@ -258,7 +272,7 @@ export function PortfolioTechStack({ profile }: { profile?: PortfolioProfile }) 
       document.removeEventListener("keydown", handleKeyDown);
       document.removeEventListener("pointerdown", handlePointerDown);
     };
-  }, []);
+  }, [compact]);
 
   function selectFilter(filter: FilterKey) {
     setActiveFilter(filter);
@@ -270,7 +284,7 @@ export function PortfolioTechStack({ profile }: { profile?: PortfolioProfile }) 
       ref={sectionRef}
       id="skills"
       aria-labelledby={`${sectionId}-title`}
-      className="anchor-section anchor-section-padded section-viewport relative isolate mx-auto flex w-full max-w-7xl flex-col justify-center px-5 py-section sm:px-8 lg:px-12"
+      className={cn("anchor-section anchor-section-padded relative isolate mx-auto flex w-full max-w-7xl flex-col justify-center px-5 sm:px-8 lg:px-12", compact ? "pt-section pb-6" : "section-viewport py-section")}
     >
       <div aria-hidden="true" className="pointer-events-none absolute end-0 top-1/4 z-content size-64 rounded-full bg-[radial-gradient(circle,var(--hero-aura)_0%,transparent_70%)] blur-3xl" />
 
@@ -293,7 +307,7 @@ export function PortfolioTechStack({ profile }: { profile?: PortfolioProfile }) 
           role="group"
           aria-label="Filter technologies"
         >
-          {filters.map((filter) => {
+          {categories.map((filter) => {
             const count =
                 filter.id === "all"
                   ? technologies.length
@@ -326,6 +340,12 @@ export function PortfolioTechStack({ profile }: { profile?: PortfolioProfile }) 
 
         <div className="flex flex-wrap gap-3 sm:gap-3.5" aria-live="polite">
           {visibleTechnologies.map((technology) => {
+            if (compact) return (
+              <span key={technology.id} className="tech-stack-reveal tech-stack-reveal-badge inline-flex min-w-0 items-center gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-sm font-semibold transition-colors hover:border-accent/40 hover:bg-accent-soft">
+                <BrandMark tech={technology} />
+                {technology.name}
+              </span>
+            );
             const isActive = activeTech === technology.id;
             const popoverId = `${sectionId}-${technology.id}-details`;
 

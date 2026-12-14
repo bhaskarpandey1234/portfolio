@@ -208,8 +208,8 @@ export const fastApiProfile: PortfolioProfile = {
         "Added location-aware search with PostGIS and cached travel content with Redis.",
       ],
       preview: "turisqua",
-      liveUrl: "#turisqua-live",
-      sourceUrl: "#turisqua-source",
+
+
     },
     {
       id: "lunanote",
@@ -227,8 +227,8 @@ export const fastApiProfile: PortfolioProfile = {
         "Implemented multilingual interfaces and automated localization tests with Playwright.",
       ],
       preview: "lunanote",
-      liveUrl: "#lunanote-live",
-      sourceUrl: "#lunanote-source",
+
+
     },
   ],
   experience: [

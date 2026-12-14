@@ -5,6 +5,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { ThemeToggle } from "@/components/portfolio/theme-toggle";
 
+import { useToast, usePendingAction, LoadingSpinner } from "./action-feedback";
+import { getScrollDestination, scrollToPosition } from "./smooth-scroll";
+
 const navigation = [
   { label: "Home", href: "#home" },
   { label: "About", href: "#about" },
@@ -16,18 +19,11 @@ const navigation = [
 
 const sectionIds = navigation.map((item) => item.href.slice(1));
 
-function getScrollDestination(section: HTMLElement) {
-  const styles = window.getComputedStyle(section);
-  const scrollPaddingTop = Number.parseFloat(
-    window.getComputedStyle(document.documentElement).scrollPaddingTop,
-  ) || 0;
-  const scrollMarginTop = Number.parseFloat(styles.scrollMarginTop) || 0;
-  const sectionTop = section.getBoundingClientRect().top + window.scrollY;
 
-  return Math.max(0, sectionTop - scrollPaddingTop - scrollMarginTop);
-}
 
-export function SiteHeader({ resumeHref = "/resume.pdf" }: { resumeHref?: string }) {
+export function SiteHeader({ resumeHref }: { resumeHref?: string }) {
+  const notify = useToast();
+  const { pending, handoff } = usePendingAction();
   const [activeSection, setActiveSection] = useState("home");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [navigationProgress, setNavigationProgress] = useState(0);
@@ -67,7 +63,7 @@ export function SiteHeader({ resumeHref = "/resume.pdf" }: { resumeHref?: string
         return bounds.top <= markerY && bounds.bottom > markerY;
       });
       const nextActive = navigationTargetRef.current
-        ?? containingSection?.id
+        ?? (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2 ? "contact" : containingSection?.id)
         ?? sections
           .filter((section) => section.getBoundingClientRect().top <= markerY)
           .at(-1)?.id
@@ -123,11 +119,23 @@ export function SiteHeader({ resumeHref = "/resume.pdf" }: { resumeHref?: string
       }
     }
 
+    let historyFrame = 0;
+    function restoreSection() {
+      hideNavigationProgress();
+      cancelAnimationFrame(historyFrame);
+      historyFrame = requestAnimationFrame(() => {
+        const id = window.location.hash.slice(1);
+        const section = sections.find(item => item.id === id);
+        if (section) scrollToPosition(getScrollDestination(section));
+        updateActiveSection();
+      });
+    }
+
     updateActiveSection();
     window.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("resize", updateActiveSection);
-    window.addEventListener("hashchange", updateActiveSection);
-    window.addEventListener("popstate", updateActiveSection);
+    window.addEventListener("hashchange", restoreSection);
+    window.addEventListener("popstate", restoreSection);
     window.addEventListener("wheel", handleNavigationInterrupt, { passive: true });
     window.addEventListener("touchstart", handleNavigationInterrupt, { passive: true });
     window.addEventListener("keydown", handleKeyNavigation);
@@ -135,8 +143,9 @@ export function SiteHeader({ resumeHref = "/resume.pdf" }: { resumeHref?: string
     return () => {
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("resize", updateActiveSection);
-      window.removeEventListener("hashchange", updateActiveSection);
-      window.removeEventListener("popstate", updateActiveSection);
+      cancelAnimationFrame(historyFrame);
+      window.removeEventListener("hashchange", restoreSection);
+      window.removeEventListener("popstate", restoreSection);
       window.removeEventListener("wheel", handleNavigationInterrupt);
       window.removeEventListener("touchstart", handleNavigationInterrupt);
       window.removeEventListener("keydown", handleKeyNavigation);
@@ -162,20 +171,7 @@ export function SiteHeader({ resumeHref = "/resume.pdf" }: { resumeHref?: string
       setShowNavigationProgress(true);
 
       const target = document.getElementById(id);
-      const styles = target ? window.getComputedStyle(target) : null;
-      const scrollPaddingTop = Number.parseFloat(
-        window.getComputedStyle(document.documentElement).scrollPaddingTop,
-      ) || 0;
-      const scrollMarginTop = Number.parseFloat(styles?.scrollMarginTop ?? "0") || 0;
-      const targetY = target
-        ? Math.max(
-            0,
-            target.getBoundingClientRect().top
-              + window.scrollY
-              - scrollPaddingTop
-              - scrollMarginTop,
-          )
-        : window.scrollY;
+      const targetY = target ? getScrollDestination(target) : window.scrollY;
       navigationDestinationRef.current = targetY;
       navigationDistanceRef.current = Math.abs(targetY - navigationStartRef.current);
 
@@ -193,7 +189,7 @@ export function SiteHeader({ resumeHref = "/resume.pdf" }: { resumeHref?: string
 
     const target = document.getElementById(id);
     if (!target) {
-      return;
+      return notify("This section is currently unavailable.");
     }
 
     activateSection(id, true);
@@ -204,12 +200,8 @@ export function SiteHeader({ resumeHref = "/resume.pdf" }: { resumeHref?: string
       window.history.pushState(null, "", `#${id}`);
     }
 
-    window.scrollTo({
-      top: getScrollDestination(target),
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "auto"
-        : "smooth",
-    });
+    // Wait for the mobile menu's body lock to be released.
+    requestAnimationFrame(() => scrollToPosition(getScrollDestination(target)));
   }
 
   useEffect(() => {
@@ -237,7 +229,7 @@ export function SiteHeader({ resumeHref = "/resume.pdf" }: { resumeHref?: string
         <Link
           href="#home"
           aria-label="Bhaskar Pandey home"
-          onClick={() => activateSection("home")}
+          onClick={event => handleSectionNavigation(event, "home")}
           className="group inline-flex min-h-11 shrink-0 items-center rounded-md px-1 text-2xl font-extrabold tracking-[-0.04em] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus-ring"
         >
           <span className="text-foreground transition-colors duration-150 group-hover:text-muted-foreground">
@@ -281,10 +273,11 @@ export function SiteHeader({ resumeHref = "/resume.pdf" }: { resumeHref?: string
           {resumeHref ? (
             <a
               href={resumeHref}
+              onClick={event => handoff(event, 'resume')}
               download
               className="active:scale-0.97 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-accent bg-surface px-3 text-xs font-semibold whitespace-nowrap text-accent shadow-[0_8px_24px_rgb(var(--shadow-color)/10%)] transition-[color,background-color,border-color,transform] duration-150 ease-out hover:border-accent-hover hover:bg-accent-soft hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring sm:px-4"
             >
-              <Timer aria-hidden="true" className="shrink-0" size={15} weight="bold" />
+              {pending ? <LoadingSpinner size={15} /> : <Timer aria-hidden="true" className="shrink-0" size={15} weight="bold" />}
               <span>Resume</span>
               <DownloadSimple
                 aria-hidden="true"

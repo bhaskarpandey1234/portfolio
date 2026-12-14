@@ -1,6 +1,6 @@
 export type ProjectCategory = "ai-fs" | "webapp" | "arch";
-export type ProjectPreview = "turisqua" | "lunanote" | "ticket";
-export type TechCategory = "frontend" | "backend" | "database" | "devops";
+export type ProjectPreview = "turisqua" | "lunanote" | "ticket" | "schedula";
+export type TechCategory = "frontend" | "backend" | "database" | "devops" | "languages" | "integrations";
 
 export type Project = {
   id: string;
@@ -13,9 +13,11 @@ export type Project = {
   overview: string;
   architecture: string;
   highlights: string[];
+  result?: string;
   preview: ProjectPreview;
-  liveUrl: string;
-  sourceUrl: string;
+  dates?: string;
+  liveUrl?: string;
+  sourceUrl?: string;
 };
 
 export type ExperienceEntry = {
@@ -33,6 +35,7 @@ export type Technology = {
   id: string;
   name: string;
   categories: TechCategory[];
+  icon?: string;
   mark: string;
   markColor: string;
   eyebrow: string;
@@ -42,6 +45,7 @@ export type Technology = {
 };
 
 export type PortfolioProfile = {
+  compact?: boolean;
   slug: string;
   title: string;
   description: string;
@@ -51,6 +55,7 @@ export type PortfolioProfile = {
   };
   about: {
     paragraphs: string[];
+    achievements?: Array<{ label: string; value: string }>;
     details: Array<{ label: string; value: string }>;
   };
   projects: Project[];
@@ -60,6 +65,9 @@ export type PortfolioProfile = {
   contact: {
     email: string;
     linkedin: string;
+    showProfileLinks?: boolean;
+    leetcode?: string;
+    hackerrank?: string;
     github: string;
   };
   metadata: {
